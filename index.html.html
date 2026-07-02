@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drip Tray Inspection Checklist</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface2: ###C1C6DD;
+    --border: #2a3050;
+    --accent: #3a7bd5;
+    --accent2: #00c2a8;
+    --warn: #e8a838;
+    --danger: #e05252;
+    --text: #000000;
+    --muted: #7a85a0;
+    --tag-bg: #1e2a44;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Consolas', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; }
+
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 24px; display: flex; align-items: center; gap: 16px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  header h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+  header p { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  .btn { padding: 7px 14px; border-radius: 5px; border: none; cursor: pointer; font-size: 13px; font-family: var(--font); font-weight: 500; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-accent2 { background: var(--accent2); color: #0f1117; }
+
+  .main { display: grid; grid-template-columns: 320px 1fr; height: calc(100vh - 57px); }
+
+  /* SIDEBAR */
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .sidebar-top { padding: 14px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .sidebar-top input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 7px 10px; color: var(--text); font-family: var(--font); font-size: 13px; outline: none; }
+  .sidebar-top input:focus { border-color: var(--accent); }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-chip { padding: 4px 10px; border-radius: 20px; font-size: 11px; border: 1px solid var(--border); cursor: pointer; background: transparent; color: var(--muted); font-family: var(--font); transition: all 0.1s; }
+  .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-chip.wet-chip.active { background: var(--danger); border-color: var(--danger); }
+  .filter-chip.dry-chip.active { background: var(--accent2); border-color: var(--accent2); color: #0f1117; }
+  .record-list { overflow-y: auto; flex: 1; }
+  .record-item { padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; display: flex; flex-direction: column; gap: 4px; }
+  .record-item:hover { background: var(--surface2); }
+  .record-item.active { background: var(--tag-bg); border-left: 3px solid var(--accent); padding-left: 11px; }
+  .record-item-header { display: flex; justify-content: space-between; align-items: center; }
+  .record-id { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; }
+  .status-badge { padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .status-wet { background: rgba(224,82,82,0.2); color: var(--danger); }
+  .status-dry { background: rgba(0,194,168,0.15); color: var(--accent2); }
+  .status-damp { background: rgba(232,168,56,0.2); color: var(--warn); }
+  .status-unknown { background: rgba(122,133,160,0.2); color: var(--muted); }
+  .record-loc { font-size: 12px; color: var(--muted); }
+  .record-meta { font-size: 11px; color: var(--muted); display: flex; gap: 8px; }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-state .icon { font-size: 32px; margin-bottom: 10px; }
+  .record-count { padding: 8px 14px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border); }
+
+  /* FORM */
+  .form-panel { overflow-y: auto; background: var(--bg); }
+  .form-inner { max-width: 820px; margin: 0 auto; padding: 24px; }
+  .form-title-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .form-title-bar h2 { font-size: 18px; font-weight: 600; }
+  .form-title-bar .form-id { font-family: var(--mono); font-size: 13px; color: var(--accent); background: var(--tag-bg); padding: 4px 10px; border-radius: 4px; }
+
+  .section-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
+  .section-card-header { padding: 10px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .section-card-body { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field-full { grid-column: 1 / -1; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .field select, .field input, .field textarea { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; color: var(--text); font-family: var(--font); font-size: 13px; outline: none; width: 100%; transition: border-color 0.15s; }
+  .field select:focus, .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 70px; }
+  .field select option { background: var(--surface2); }
+
+  /* autofill highlight */
+  .autofilled { border-color: var(--accent2) !important; background: rgba(0,194,168,0.05) !important; }
+
+  .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { padding: 6px 12px; border-radius: 5px; border: 1px solid var(--border); font-size: 12px; cursor: pointer; font-family: var(--font); background: transparent; color: var(--muted); transition: all 0.1s; font-weight: 500; }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  .pill.selected-yes { background: rgba(0,194,168,0.15); border-color: var(--accent2); color: var(--accent2); }
+  .pill.selected-no { background: rgba(224,82,82,0.15); border-color: var(--danger); color: var(--danger); }
+  .pill.selected-na { background: rgba(122,133,160,0.15); border-color: var(--muted); color: var(--muted); }
+  .pill.selected-partial { background: rgba(232,168,56,0.15); border-color: var(--warn); color: var(--warn); }
+
+  .hint-text { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+  .action-bar { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  .tab-bar { display: flex; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 8px 18px; cursor: pointer; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; border-top: none; border-left: none; border-right: none; font-family: var(--font); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .table-view { display: none; }
+  .table-view.visible { display: block; }
+  .form-view.hidden { display: none; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; padding: 8px 10px; background: var(--surface2); border: 1px solid var(--border); font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  td { padding: 8px 10px; border: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:hover td { background: var(--surface); }
+
+  .no-record { text-align: center; padding: 80px 24px; color: var(--muted); }
+  .no-record h3 { font-size: 16px; margin-bottom: 8px; color: var(--text); }
+  .export-bar { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .export-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+
+  select:disabled { opacity: 0.4; cursor: not-allowed; }
+
+@media screen {
+  #print-report { display: none !important; }
+}
+@media print {
+  body * { visibility: hidden; }
+  #print-report, #print-report * { visibility: visible; }
+  #print-report { display: block !important; position: absolute; top: 0; left: 0; width: 100%; padding: 20px; }
+  .print-row { page-break-inside: avoid; border-bottom: 1px solid #ccc; padding: 12px 0; }
+  .print-row h3 { font-size: 14px; margin-bottom: 6px; }
+  .print-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 16px; font-size: 11px; }
+  .print-label { font-weight: 700; color: #555; }
+}
+
+.tray-group { border-bottom: 1px solid var(--border); }
+.history-toggle { padding: 6px 14px 6px 28px; font-size: 11px; color: var(--accent); cursor: pointer; display: flex; align-items: center; gap: 6px; background: var(--bg); }
+.history-toggle:hover { color: var(--accent2); }
+.history-toggle .chev { transition: transform 0.15s; font-size: 9px; }
+.history-toggle.open .chev { transform: rotate(90deg); }
+.history-items { display: none; background: var(--bg); }
+.history-items.open { display: block; }
+.history-item { padding: 8px 14px 8px 28px; cursor: pointer; border-left: 2px solid var(--border); margin-left: 18px; font-size: 11px; }
+.history-item:hover { background: var(--surface2); }
+.history-item.active { border-left-color: var(--accent); background: var(--tag-bg); }
+.history-item-date { color: var(--muted); }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">💧</div>
+  <div>
+    <h1>Drip Tray Inspection Checklist</h1>
+    <p>REV05</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn btn-ghost btn-sm" onclick="openPrintReport()">🖨 Print / PDF Report</button>
+    <button class="btn btn-primary btn-sm" onclick="newRecord()">+ New Inspection</button>
+    <button class="btn btn-ghost btn-sm" onclick="showSetup()">⚙ Data</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <div class="sidebar">
+<div id="export-reminder" style="display:none;background:rgba(232,168,56,0.15);border-bottom:1px solid var(--warn);padding:8px 14px;font-size:11px;color:var(--warn);display:flex;justify-content:space-between;align-items:center;gap:8px">
+  <span id="export-reminder-text"></span>
+  <button class="btn btn-sm" style="background:var(--warn);color:#0f1117;padding:3px 8px" onclick="exportCSV(); markExported();">Export now</button>
+</div>
+    <div class="sidebar-top">
+      <input type="text" id="search-input" placeholder="Search ID, location, notes…" oninput="renderList()">
+      <div class="filter-row">
+        <button class="filter-chip active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-chip wet-chip" onclick="setFilter('wet',this)">Wet</button>
+        <button class="filter-chip" style="border-color:var(--warn)" onclick="setFilter('damp',this)">Damp</button>
+        <button class="filter-chip dry-chip" onclick="setFilter('dry',this)">Dry</button>
+        <button class="filter-chip" onclick="setFilter('unknown',this)">Unknown</button>
+      </div>
+<label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:6px">
+  <input type="checkbox" id="filter-any-visit" onchange="renderList()"> Include trays with any past wet/damp visit
+</label>
+    </div>
+    <div class="record-count" id="record-count">0 records</div>
+    <div class="record-list" id="record-list">
+      <div class="empty-state"><div class="icon">📋</div>No inspections yet.<br>Create a new record to start.</div>
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-inner">
+
+      <div class="no-record" id="no-record-msg">
+        <h3>No record selected</h3>
+        <p>Select an inspection from the list, or create a new one.</p><br>
+        <button class="btn btn-primary" onclick="newRecord()">+ New Inspection</button>
+      </div>
+
+      <div id="record-form" style="display:none">
+
+        <div class="form-title-bar">
+          <h2 id="form-heading">New Inspection</h2>
+          <span class="form-id" id="form-id-display">—</span>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab active" onclick="switchTab('form',this)">📝 Form</button>
+          <button class="tab" onclick="switchTab('table',this)">📊 All Records</button>
+        </div>
+
+        <div class="form-view" id="form-view">
+
+       
+
+          <!-- ── 1. LOCATION ── -->
+          <div class="section-card">
+            <div class="section-card-header">📍 1 — Location</div>
+            <div class="section-card-body">
+              <div class="field">
+                <label>Shaft</label>
+                <select id="f-shaft" onchange="onShaftChange()">
+                  <option value="">— Select Shaft —</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Floor / Level</label>
+                <select id="f-floor" onchange="onFloorChange()" disabled>
+                  <option value="">— Select Floor —</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Room Number</label>
+                <select id="f-room" onchange="onRoomChange()" disabled>
+                  <option value="">— Select Room —</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Structural Element (source)</label>
+                <select id="f-element">
+                  <option value="">— Select —</option>
+                  <!-- ✏️ ADD / EDIT STRUCTURAL ELEMENTS HERE -->
+                  <option>Slab</option>                 
+                  <option>Soffit / Underside of slab</option>
+                  <option>Wall</option>
+                  <option>Column</option>
+                  <option>Construction joint (Slab)</option>
+                  <option>Construction joint (Wall)</option>
+                  <option>Other (see notes)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── 2. IDENTIFICATION ── -->
+          <div class="section-card">
+           <div class="section-card-header">🔵 2 — Identification</div>
+            <div class="section-card-body">
+              <div class="field">
+                <label>Tray / Leak ID *</label>
+                <input type="text" id="f-id" list="tray-id-list" autocomplete="off" placeholder="Type or select a Tray ID…" oninput="onTrayIdChange()" onchange="onTrayIdChange()">
+                <datalist id="tray-id-list"></datalist>
+                <span class="hint-text">Type to search, or select shaft &amp; room first to filter this list</span>
+              </div>
+              <div class="field">
+                <label>Outlet ID <span style="color:var(--accent2);font-size:10px">● auto-fills</span></label>
+                <input type="text" id="f-outlet-id" placeholder="Auto-filled from Tray ID" readonly>
+              </div>
+              <div class="field">
+                <label>Inspection Date *</label>
+                <input type="date" id="f-date">
+              </div>
+             <div class="field">
+                <label>Inspector Name</label>
+                <input type="text" id="f-inspector-ref" placeholder="Full name">
+              </div>
+            </div>
+          </div>
+
+          <!-- ── 3. WATER INGRESS STATUS ── -->
+          <div class="section-card">
+            <div class="section-card-header">💧 3 — Water Ingress Status</div>
+            <div class="section-card-body">
+              <div class="field">
+                <label>Current Status *</label>
+                <select id="f-status" onchange="onStatusChange()">
+                  <option value="">— Select —</option>
+                  <option value="wet">Active — Wet (water present / flowing)</option>
+                  <option value="damp">Damp / Staining only (no active flow)</option>
+                  <option value="dry">Dry (no evidence of moisture)</option>
+                  <option value="unknown">Unknown — could not assess</option>
+                </select>
+              </div>
+	   <div class="field field-full" id="flow-measure-wrap" style="display:none">
+           <label>Outlet Flow Measurement</label>
+            <div class="section-card-body" style="padding:0;grid-template-columns:1fr 1fr">
+             <div class="field">
+             <label>Volume Captured (mL)</label>
+             <input type="number" id="f-flow-ml" step="1" min="0" placeholder="e.g. 850" oninput="calculateFlowRate()">
+            </div>
+           <div class="field">
+           <label>Start Date</label>
+           <input type="date" id="f-flow-start-date" oninput="calculateFlowRate()">
+          </div>
+          <div class="field">
+           <label>Start Time</label>
+           <input type="time" id="f-flow-start-time" oninput="calculateFlowRate()">
+          </div>
+          <div class="field">
+           <label>End Date</label>
+           <input type="date" id="f-flow-end-date" oninput="calculateFlowRate()">
+          </div>
+         <div class="field">
+          <label>End Time</label>
+          <input type="time" id="f-flow-end-time" oninput="calculateFlowRate()">
+         </div>
+         <div class="field">
+           <label>Calculated Rate</label>
+          <input type="text" id="f-flow-calc" readonly placeholder="Auto-calculated">
+         </div>
+      </div>
+     <span class="hint-text">Captures over any duration — automatically converted to a daily (L/day) rate for comparison</span>
+   </div>
+<div class="field field-full">
+  <label>Flow Measurement Note</label>
+  <select id="f-flow-note">
+    <option value="">— Select if relevant —</option>
+    <option>Measured normally — figure above is accurate</option>
+    <option>Flow too high to measure — overflow</option>
+    <option>Not measured this visit</option>
+    <option>N/A — dry</option>
+  </select>
+</div>
+            </div>
+          </div>
+
+          <!-- ── 4. TRAY / GUTTER INSTALLATION ── -->
+          <div class="section-card">
+            <div class="section-card-header">🔩 4 — Tray / Gutter Installation</div>
+            <div class="section-card-body">
+              <div class="field">
+                <label>Tray Attached to Soffit</label>
+                <div class="pill-group" id="pg-soffit">
+                  <button class="pill" onclick="setPill('pg-soffit','Yes','yes')">Yes</button>
+                  <button class="pill" onclick="setPill('pg-soffit','No — other fixing','no')">No — other fixing</button>
+                  <button class="pill" onclick="setPill('pg-soffit','N/A','na')">N/A</button>
+                </div>
+                <span class="hint-text">Key for assessing whether the concrete soffit above can be inspected</span>
+              </div>
+              <div class="field">
+                <label>Soffit Concrete Visible Above Tray</label>
+                <div class="pill-group" id="pg-soffit-vis">
+                  <button class="pill" onclick="setPill('pg-soffit-vis','Yes — fully visible','yes')">Fully visible</button>
+                  <button class="pill" onclick="setPill('pg-soffit-vis','No — obscured by tray','no')">Obscured by tray</button>
+                  <button class="pill" onclick="setPill('pg-soffit-vis','N/A','na')">N/A</button>
+                </div>
+                <span class="hint-text">Critical — tray concealing concrete prevents source inspection</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── 5. ACCESS & VISIBILITY ── -->
+          <div class="section-card">
+            <div class="section-card-header">🪜 5 — Access &amp; Visibility</div>
+            <div class="section-card-body">
+              <div class="field">
+                <label>Located in Ceiling / Void Space</label>
+                <div class="pill-group" id="pg-ceiling">
+                  <button class="pill" onclick="setPill('pg-ceiling','Yes','yes')">Yes</button>
+                  <button class="pill" onclick="setPill('pg-ceiling','No — open / exposed','no')">No — exposed</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Void / Space Accessible</label>
+                <div class="pill-group" id="pg-accessible">
+                  <button class="pill" onclick="setPill('pg-accessible','Yes — via hatch','yes')">Yes — via hatch</button>
+                  <button class="pill" onclick="setPill('pg-accessible','Partial — restricted','partial')">Partial</button>
+                  <button class="pill" onclick="setPill('pg-accessible','No — sealed','no')">No — sealed</button>
+                  <button class="pill" onclick="setPill('pg-accessible','N/A','na')">N/A</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Physical Reach to Tray (cleaning / maintenance)</label>
+                <div class="pill-group" id="pg-reach">
+                  <button class="pill" onclick="setPill('pg-reach','Yes — direct reach','yes')">Yes — direct</button>
+                  <button class="pill" onclick="setPill('pg-reach','Yes — with equipment','partial')">With equipment</button>
+                  <button class="pill" onclick="setPill('pg-reach','No — unreachable','no')">No</button>
+                  <button class="pill" onclick="setPill('pg-reach','N/A','na')">N/A</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Direct Visual Access (unaided eye)</label>
+                <div class="pill-group" id="pg-direct-vis">
+                  <button class="pill" onclick="setPill('pg-direct-vis','Yes','yes')">Yes</button>
+                  <button class="pill" onclick="setPill('pg-direct-vis','Partial','partial')">Partial</button>
+                  <button class="pill" onclick="setPill('pg-direct-vis','No','no')">No</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Visual Access Achievable with Camera on Pole</label>
+                <div class="pill-group" id="pg-pole-vis">
+                  <button class="pill" onclick="setPill('pg-pole-vis','Yes','yes')">Yes</button>
+                  <button class="pill" onclick="setPill('pg-pole-vis','Partial','partial')">Partial</button>
+                  <button class="pill" onclick="setPill('pg-pole-vis','No','no')">No</button>
+                </div>
+              </div>
+              <div class="field field-full">
+                <label>Equipment Required for Future Access</label>
+                <select id="f-equip">
+                  <option value="">— Select —</option>
+                  <option>N/A</option>
+                  <option>No special equipment</option>
+                  <option>Camera on pole</option>
+                  <option>Mobile elevated platform (MEWP)</option>
+                  <option>Cannot be accessed — record only</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── 6. MEDIA & PRIORITY ── -->
+          <div class="section-card">
+            <div class="section-card-header">📷 6 — Media &amp; Priority</div>
+            <div class="section-card-body">
+              <div class="field">
+                <label>Photo Captured</label>
+                <div class="pill-group" id="pg-photo">
+                  <button class="pill" onclick="setPill('pg-photo','Yes','yes')">Yes</button>
+                  <button class="pill" onclick="setPill('pg-photo','No','no')">No</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Video Captured</label>
+                <div class="pill-group" id="pg-video">
+                  <button class="pill" onclick="setPill('pg-video','Yes','yes')">Yes</button>
+                  <button class="pill" onclick="setPill('pg-video','No','no')">No</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Action Required</label>
+                <select id="f-action">
+                  <option value="">— Select —</option>
+                  <option>No action — record only</option>
+                  <option>Monitor — re-inspect next visit</option>
+                  <option>Clean tray / clear outlet</option>
+                  <option>Repair / re-fix tray</option>
+                </select>
+              </div>
+              <div class="field field-full">
+  <label>SharePoint Link</label>
+  <input type="url" id="f-media-link" placeholder="Paste the SharePoint link to this clip/photo…" oninput="updateMediaLinkPreview()">
+  <div id="media-link-preview" style="margin-top:4px;font-size:12px"></div>
+</div>
+<div class="field field-full">
+  <label>File Reference / Clip Name(s)</label>
+  <textarea id="f-media-ref" placeholder="e.g.&#10;CSQ-SEE-71041-SDT-015-260623-01.mp4&#10;CSQ-SEE-71041-SDT-015-260623-02.mp4" style="min-height:70px"></textarea>
+  <span class="hint-text">List multiple clips on separate lines if needed — match names to your GoPro's auto-upload naming</span>
+</div>
+
+<div class="field field-full">
+  <label>Notes / Observations</label>
+  <textarea id="f-notes" placeholder="Comments — describe what was seen, any anomalies, follow-up required…"></textarea>
+</div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn btn-danger btn-sm" id="delete-btn" onclick="deleteRecord()" style="display:none">🗑 Delete</button>
+            <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+            <button class="btn btn-primary" onclick="saveRecord()">💾 Save Record</button>
+          </div>
+
+        </div><!-- /form-view -->
+
+        <!-- TABLE VIEW -->
+        <div class="table-view" id="table-view">
+          <div class="export-bar">
+            <span class="export-label">Filter:</span>
+            <select id="table-filter" onchange="renderTable()" style="background:var(--surface);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:4px;font-size:12px;font-family:var(--font)">
+              <option value="">All statuses</option>
+              <option value="wet">Wet</option>
+              <option value="damp">Damp</option>
+              <option value="dry">Dry</option>
+              <option value="unknown">Unknown</option>
+            </select>
+            <button class="btn btn-accent2 btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table id="summary-table">
+              <thead>
+                <tr>
+                  <th>Tray ID</th>
+                  <th>Outlet ID</th>
+                  <th>Date</th>
+                  <th>Shaft</th>
+                  <th>Floor</th>
+                  <th>Room</th>
+                  <th>Element</th>
+                  <th>Status</th>
+                  <th>On Soffit</th>
+                  <th>Soffit Visible</th>
+                  <th>In Ceiling</th>
+                  <th>Accessible</th>
+                  <th>Can Reach</th>
+                  <th>Direct Vision</th>
+                  <th>Pole Cam</th>
+                  <th>Photo</th>
+                  <th>Video</th>
+                  <th>Priority</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /record-form -->
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   ✏️  EDITABLE DATA — Fill in your real station data here
+   ═══════════════════════════════════════════════════════════════════
+
+   LOCATIONS: Shaft > Floor > Room
+   Format: "Shaft Name": { "Floor Name": ["Room 1", "Room 2", ...] }
+*/
+
+let LOCATIONS = {};
+let TRAY_DATA = {};
+
+function loadProjectData() {
+  const stored = localStorage.getItem('wi-project-data');
+  if (!stored) return false;
+  try {
+    const fn = new Function(stored + '\nreturn { L: LOCATIONS, T: TRAY_DATA };');
+    const r = fn();
+    if (!r.L || !Object.keys(r.L).length) return false;
+    if (!r.T || !Object.keys(r.T).length) return false;
+    LOCATIONS = r.L;
+    TRAY_DATA = r.T;
+    return true;
+  } catch (e) {
+    console.error('Project data error:', e);
+    return false;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════ */
+
+let records = JSON.parse(localStorage.getItem('wi-records') || '[]');
+let currentId = null;
+let currentFilter = 'all';
+let pillState = {};
+let openHistoryTrays = {};
+
+// ── INIT DROPDOWNS ──────────────────────────────────────────────
+function initLocationDropdowns() {
+  const shaftSel = document.getElementById('f-shaft');
+  shaftSel.innerHTML = '<option value="">— Select Shaft —</option>';
+  Object.keys(LOCATIONS).forEach(s => {
+    shaftSel.innerHTML += `<option value="${s}">${s}</option>`;
+  });
+  populateAllTrayIds();
+}
+
+// Fills the Tray ID datalist with every tray (optionally limited to a shaft/floor/room)
+function populateTrayIdOptions(filterShaft, filterFloor, filterRoom) {
+  const datalist = document.getElementById('tray-id-list');
+  datalist.innerHTML = '';
+  Object.entries(TRAY_DATA).forEach(([tid, data]) => {
+    const matchShaft = !filterShaft || data.shaft === filterShaft;
+    const matchFloor = !filterFloor || data.floor === filterFloor;
+    const matchRoom = !filterRoom || data.room === filterRoom;
+    if (matchShaft && matchFloor && matchRoom) {
+      datalist.innerHTML += `<option value="${tid}">`;
+    }
+  });
+  // Note: the text input keeps whatever was typed — it is not reset here,
+  // since datalist inputs (unlike <select>) don't need their value cleared
+  // just because the list of suggestions changed.
+}
+
+function populateAllTrayIds() {
+  populateTrayIdOptions(null, null, null);
+}
+
+function onShaftChange() {
+  const shaft = document.getElementById('f-shaft').value;
+  const floorSel = document.getElementById('f-floor');
+  const roomSel = document.getElementById('f-room');
+
+  floorSel.innerHTML = '<option value="">— Select Floor —</option>';
+  roomSel.innerHTML = '<option value="">— Select Room —</option>';
+  floorSel.disabled = !shaft;
+  roomSel.disabled = true;
+  clearOutlet();
+
+function onStatusChange() {
+  const status = document.getElementById('f-status').value;
+  const wrap = document.getElementById('flow-measure-wrap');
+  wrap.style.display = (status === 'wet') ? 'block' : 'none';
+  if (status !== 'wet') {
+    document.getElementById('f-flow-ml').value = '';
+    document.getElementById('f-flow-start-date').value = '';
+    document.getElementById('f-flow-start-time').value = '';
+    document.getElementById('f-flow-end-date').value = '';
+    document.getElementById('f-flow-end-time').value = '';
+    document.getElementById('f-flow-calc').value = '';
+  }
+}
+
+function calculateFlowRate() {
+  const ml = parseFloat(document.getElementById('f-flow-ml').value);
+  const sd = document.getElementById('f-flow-start-date').value;
+  const st = document.getElementById('f-flow-start-time').value;
+  const ed = document.getElementById('f-flow-end-date').value;
+  const et = document.getElementById('f-flow-end-time').value;
+  const calcField = document.getElementById('f-flow-calc');
+
+  if (!ml || !sd || !st || !ed || !et) { calcField.value = ''; return; }
+
+  const start = new Date(sd + 'T' + st);
+  const end = new Date(ed + 'T' + et);
+  const hours = (end - start) / (1000 * 60 * 60);
+
+  if (hours <= 0) { calcField.value = 'Check dates/times — end must be after start'; return; }
+
+  const litresPerDay = (ml / 1000) / (hours / 24);
+  calcField.value = litresPerDay.toFixed(2) + ' L/day  (' + ml + 'mL over ' + hours.toFixed(1) + 'hrs)';
+}
+
+  if (!shaft) { populateAllTrayIds(); return; }
+  Object.keys(LOCATIONS[shaft]).forEach(f => {
+    floorSel.innerHTML += `<option value="${f}">${f}</option>`;
+  });
+  floorSel.disabled = false;
+  populateTrayIdOptions(shaft, null, null);
+}
+
+function onFloorChange() {
+  const shaft = document.getElementById('f-shaft').value;
+  const floor = document.getElementById('f-floor').value;
+  const roomSel = document.getElementById('f-room');
+
+  roomSel.innerHTML = '<option value="">— Select Room —</option>';
+  roomSel.disabled = !floor;
+  clearOutlet();
+
+  if (!shaft || !floor) { populateTrayIdOptions(shaft, null, null); return; }
+  LOCATIONS[shaft][floor].forEach(r => {
+    roomSel.innerHTML += `<option value="${r}">${r}</option>`;
+  });
+  roomSel.disabled = false;
+  populateTrayIdOptions(shaft, floor, null);
+}
+
+function onRoomChange() {
+  const shaft = document.getElementById('f-shaft').value;
+  const floor = document.getElementById('f-floor').value;
+  const room = document.getElementById('f-room').value;
+
+  clearOutlet();
+  populateTrayIdOptions(shaft, floor, room || null);
+}
+
+// Typing/selecting a Tray ID directly auto-fills Shaft / Floor / Room above it.
+// Only fires the auto-fill once the typed text exactly matches a known Tray ID
+// (so it doesn't try to fill mid-keystroke while still typing).
+function onTrayIdChange() {
+  const tid = document.getElementById('f-id').value;
+  const outletField = document.getElementById('f-outlet-id');
+  document.getElementById('form-id-display').textContent = tid || '—';
+
+  if (tid && TRAY_DATA[tid]) {
+    const data = TRAY_DATA[tid];
+    outletField.value = data.outletId;
+    outletField.classList.add('autofilled');
+
+    // Auto-fill Shaft
+    const shaftSel = document.getElementById('f-shaft');
+    shaftSel.value = data.shaft;
+
+    // Auto-fill Floor (rebuild floor options for this shaft first)
+    const floorSel = document.getElementById('f-floor');
+    floorSel.innerHTML = '<option value="">— Select Floor —</option>';
+    Object.keys(LOCATIONS[data.shaft] || {}).forEach(f => {
+      floorSel.innerHTML += `<option value="${f}">${f}</option>`;
+    });
+    floorSel.disabled = false;
+    floorSel.value = data.floor;
+
+    // Auto-fill Room (rebuild room options for this shaft+floor first)
+    const roomSel = document.getElementById('f-room');
+    roomSel.innerHTML = '<option value="">— Select Room —</option>';
+    (LOCATIONS[data.shaft]?.[data.floor] || []).forEach(r => {
+      roomSel.innerHTML += `<option value="${r}">${r}</option>`;
+    });
+    roomSel.disabled = false;
+    roomSel.value = data.room;
+
+    // Re-filter the Tray ID suggestion list to match this location
+    populateTrayIdOptions(data.shaft, data.floor, data.room);
+  } else {
+    clearOutlet();
+  }
+}
+
+function clearOutlet() {
+  const outletField = document.getElementById('f-outlet-id');
+  outletField.value = '';
+  outletField.classList.remove('autofilled');
+}
+
+function showSetup() {
+  document.getElementById('setup-data').value = localStorage.getItem('wi-project-data') || '';
+  document.getElementById('setup-error').textContent = '';
+  document.getElementById('setup-screen').style.display = 'block';
+}
+
+function saveProjectData() {
+  const text = document.getElementById('setup-data').value.trim();
+  const err = document.getElementById('setup-error');
+  err.textContent = '';
+  if (!text) { err.textContent = 'Paste the data block first.'; return; }
+  try {
+    const fn = new Function(text + '\nreturn { L: LOCATIONS, T: TRAY_DATA };');
+    const r = fn();
+    if (!r.L || !Object.keys(r.L).length) throw new Error('LOCATIONS missing or empty');
+    if (!r.T || !Object.keys(r.T).length) throw new Error('TRAY_DATA missing or empty');
+    localStorage.setItem('wi-project-data', text);
+    LOCATIONS = r.L;
+    TRAY_DATA = r.T;
+    document.getElementById('setup-screen').style.display = 'none';
+    initLocationDropdowns();
+    renderList();
+    showToast('Data loaded — ' + Object.keys(TRAY_DATA).length + ' trays');
+  } catch (e) {
+    err.textContent = 'Could not read the data: ' + e.message;
+  }
+}
+
+function openPrintReport() {
+  const container = document.getElementById('print-report');
+  const sorted = [...records].sort((a,b) => (a.id||'').localeCompare(b.id||''));
+  container.innerHTML = `
+    <h1 style="margin-bottom:4px">Water Ingress Inspection Report</h1>
+    <p style="color:#666;margin-bottom:20px">Generated ${new Date().toLocaleDateString()} — ${sorted.length} records</p>
+    ${sorted.map(r => `
+      <div class="print-row">
+        <h3>${r.id} ${r.outletId ? '— Outlet ' + r.outletId : ''}</h3>
+        <div class="print-grid">
+          <div><span class="print-label">Date:</span> ${r.date||'—'}</div>
+          <div><span class="print-label">Inspector:</span> ${r.inspector||'—'}</div>
+          <div><span class="print-label">Status:</span> ${r.status||'—'}</div>
+          <div><span class="print-label">Shaft:</span> ${r.shaft||'—'}</div>
+          <div><span class="print-label">Floor:</span> ${r.floor||'—'}</div>
+          <div><span class="print-label">Room:</span> ${r.room||'—'}</div>
+          <div><span class="print-label">Element:</span> ${r.element||'—'}</div>
+          <div><span class="print-label">On Soffit:</span> ${r.onSoffit||'—'}</div>
+          <div><span class="print-label">Soffit Visible:</span> ${r.soffitVisible||'—'}</div>
+          <div><span class="print-label">Access Method:</span> ${r.accessMethod||'—'}</div>
+          <div><span class="print-label">Outcome:</span> ${r.outcome||'—'}</div>
+          <div><span class="print-label">Flow:</span> ${r.flowCalc||'—'}</div>
+          <div><span class="print-label">Action:</span> ${r.action||'—'}</div>
+          <div style="grid-column:1/-1"><span class="print-label">Media Link:</span> ${r.mediaLink||'—'}</div>
+          <div style="grid-column:1/-1"><span class="print-label">Notes:</span> ${r.notes||'—'}</div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+  window.print();
+}
+
+function onStatusChange() {
+  const status = document.getElementById('f-status').value;
+  const wrap = document.getElementById('flow-measure-wrap');
+  wrap.style.display = (status === 'wet') ? 'block' : 'none';
+  if (status !== 'wet') {
+    document.getElementById('f-flow-ml').value = '';
+    document.getElementById('f-flow-start-date').value = '';
+    document.getElementById('f-flow-start-time').value = '';
+    document.getElementById('f-flow-end-date').value = '';
+    document.getElementById('f-flow-end-time').value = '';
+    document.getElementById('f-flow-calc').value = '';
+  }
+}
+
+function calculateFlowRate() {
+  const ml = parseFloat(document.getElementById('f-flow-ml').value);
+  const sd = document.getElementById('f-flow-start-date').value;
+  const st = document.getElementById('f-flow-start-time').value;
+  const ed = document.getElementById('f-flow-end-date').value;
+  const et = document.getElementById('f-flow-end-time').value;
+  const calcField = document.getElementById('f-flow-calc');
+
+  if (!ml || !sd || !st || !ed || !et) { calcField.value = ''; return; }
+
+  const start = new Date(sd + 'T' + st);
+  const end = new Date(ed + 'T' + et);
+  const hours = (end - start) / (1000 * 60 * 60);
+
+  if (hours <= 0) { calcField.value = 'Check dates/times — end must be after start'; return; }
+
+  const litresPerDay = (ml / 1000) / (hours / 24);
+  calcField.value = litresPerDay.toFixed(2) + ' L/day  (' + ml + 'mL over ' + hours.toFixed(1) + 'hrs)';
+}
+
+// ── PILLS ───────────────────────────────────────────────────────
+function setPill(groupId, value, type) {
+  pillState[groupId] = value;
+  document.getElementById(groupId).querySelectorAll('.pill').forEach(p => {
+    p.className = 'pill';
+    const oc = p.getAttribute('onclick') || '';
+    if (oc.includes("'" + value + "'")) p.classList.add('selected-' + type);
+  });
+}
+function getPill(g) { return pillState[g] || ''; }
+function clearPills() {
+  pillState = {};
+  document.querySelectorAll('.pill').forEach(p => p.className = 'pill');
+}
+function loadPills(rec) {
+  const map = {
+    'pg-soffit': rec.onSoffit,
+    'pg-soffit-vis': rec.soffitVisible,
+    'pg-ceiling': rec.inCeiling,
+    'pg-accessible': rec.accessible,
+    'pg-reach': rec.physicalReach,
+    'pg-direct-vis': rec.directVision,
+    'pg-pole-vis': rec.poleVision,
+    'pg-photo': rec.photo,
+    'pg-video': rec.video,
+  };
+  Object.entries(map).forEach(([gid, val]) => {
+    if (!val) return;
+    pillState[gid] = val;
+    document.getElementById(gid).querySelectorAll('.pill').forEach(p => {
+      p.className = 'pill';
+      const oc = p.getAttribute('onclick') || '';
+      if (oc.includes("'" + val + "'")) {
+        const t = val.startsWith('Yes') ? 'yes' : val.startsWith('No') ? 'no'
+          : (val === 'N/A' || val === 'Unknown') ? 'na' : 'partial';
+        p.classList.add('selected-' + t);
+      }
+    });
+  });
+}
+
+// ── SAVE / LOAD ─────────────────────────────────────────────────
+function saveRecord() {
+  const id = document.getElementById('f-id').value.trim();
+  if (!id) { alert('Please select a Tray ID.'); return; }
+  const date = document.getElementById('f-date').value;
+  if (!date) { alert('Please enter an inspection date.'); return; }
+  const visitId = currentId || ('v' + Date.now() + Math.random().toString(36).slice(2,7));
+  const rec = {
+    visitId, id,    outletId: document.getElementById('f-outlet-id').value,
+    date: document.getElementById('f-date').value,
+    shaft: document.getElementById('f-shaft').value,
+    floor: document.getElementById('f-floor').value,
+    room: document.getElementById('f-room').value,
+    element: document.getElementById('f-element').value,
+    status: document.getElementById('f-status').value,
+    onSoffit: getPill('pg-soffit'),
+    soffitVisible: getPill('pg-soffit-vis'),
+    inCeiling: getPill('pg-ceiling'),
+    accessible: getPill('pg-accessible'),
+    physicalReach: getPill('pg-reach'),
+    directVision: getPill('pg-direct-vis'),
+    poleVision: getPill('pg-pole-vis'),
+    equipment: document.getElementById('f-equip').value,
+    photo: getPill('pg-photo'),
+    video: getPill('pg-video'),
+    mediaRef: document.getElementById('f-media-ref').value,
+    action: document.getElementById('f-action').value,
+    notes: document.getElementById('f-notes').value,
+    flowMl: document.getElementById('f-flow-ml').value,
+    flowStartDate: document.getElementById('f-flow-start-date').value,
+    flowStartTime: document.getElementById('f-flow-start-time').value,
+    flowEndDate: document.getElementById('f-flow-end-date').value,
+    flowEndTime: document.getElementById('f-flow-end-time').value,
+    flowCalc: document.getElementById('f-flow-calc').value,
+    flowNote: document.getElementById('f-flow-note').value,
+  };
+
+  const idx = records.findIndex(r => r.visitId === visitId);
+  if (idx >= 0) records[idx] = rec; else records.push(rec);
+  localStorage.setItem('wi-records', JSON.stringify(records));
+  currentId = visitId;
+  renderList();
+  renderTable();
+  document.getElementById('delete-btn').style.display = 'inline-block';
+  document.getElementById('form-heading').textContent = 'Edit Inspection';
+  showToast('Saved — ' + id);
+}
+
+function markExported() {
+  localStorage.setItem('wi-last-export', Date.now().toString());
+  checkExportReminder();
+}
+
+function checkExportReminder() {
+  const banner = document.getElementById('export-reminder');
+  const text = document.getElementById('export-reminder-text');
+  if (!records.length) { banner.style.display = 'none'; return; }
+
+  const lastExport = parseInt(localStorage.getItem('wi-last-export') || '0');
+  const hoursSince = (Date.now() - lastExport) / (1000 * 60 * 60);
+
+  if (!lastExport) {
+    banner.style.display = 'flex';
+    text.textContent = `You have ${records.length} unsaved records — export a CSV backup to be safe.`;
+  } else if (hoursSince > 4) {
+    banner.style.display = 'flex';
+    const hrsRounded = Math.floor(hoursSince);
+    text.textContent = `Last export was ${hrsRounded}hr${hrsRounded!==1?'s':''} ago — consider exporting a fresh backup.`;
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function loadRecord(visitId) {
+  const rec = records.find(r => r.visitId === visitId);
+  if (!rec) return;
+  currentId = visitId;
+  showForm();
+  clearPills();
+
+  // Restore dropdowns: reset, then select the tray ID, which auto-fills shaft/floor/room
+  initLocationDropdowns();
+  document.getElementById('f-id').value = rec.id;
+  onTrayIdChange();
+
+  document.getElementById('f-date').value = rec.date || '';
+  document.getElementById('f-element').value = rec.element || '';
+  document.getElementById('f-status').value = rec.status || '';
+  document.getElementById('f-equip').value = rec.equipment || '';
+  document.getElementById('f-media-ref').value = rec.mediaRef || '';
+  document.getElementById('f-action').value = rec.action || '';
+  document.getElementById('f-notes').value = rec.notes || '';
+  document.getElementById('form-id-display').textContent = rec.id;
+  document.getElementById('form-heading').textContent = 'Edit Inspection';
+  document.getElementById('delete-btn').style.display = 'inline-block';
+ document.getElementById('f-flow-ml').value = rec.flowMl || '';
+  document.getElementById('f-flow-start-date').value = rec.flowStartDate || '';
+  document.getElementById('f-flow-start-time').value = rec.flowStartTime || '';
+  document.getElementById('f-flow-end-date').value = rec.flowEndDate || '';
+  document.getElementById('f-flow-end-time').value = rec.flowEndTime || '';
+  document.getElementById('f-flow-calc').value = rec.flowCalc || '';
+  document.getElementById('f-flow-note').value = rec.flowNote || '';
+  onStatusChange();
+  loadPills(rec);
+  renderList();
+  const trayVisits = records.filter(r => r.id === rec.id).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const isLatest = trayVisits.length && trayVisits[0].visitId === rec.visitId;
+  window.currentTrayVisitInfo = { count: trayVisits.length, isLatest, date: rec.date, trayId: rec.id };
+}
+
+function deleteRecord() {
+  if (!currentId || !confirm('Delete record ' + currentId + '?')) return;
+  records = records.filter(r => r.id !== currentId);
+  localStorage.setItem('wi-records', JSON.stringify(records));
+  currentId = null;
+  clearForm();
+  document.getElementById('record-form').style.display = 'none';
+  document.getElementById('no-record-msg').style.display = 'block';
+  renderList(); renderTable();
+}
+
+function newRecord() {
+  currentId = null;
+  clearForm();
+  showForm();
+  document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('form-heading').textContent = 'New Inspection';
+  document.getElementById('delete-btn').style.display = 'none';
+}
+
+function clearForm() {
+  document.querySelectorAll('#record-form input, #record-form select, #record-form textarea').forEach(el => el.value = '');
+  document.getElementById('f-floor').disabled = true;
+  document.getElementById('f-room').disabled = true;
+  document.getElementById('f-id').value = '';
+  document.getElementById('f-outlet-id').classList.remove('autofilled');
+  clearPills();
+  document.getElementById('form-id-display').textContent = '—';
+  initLocationDropdowns();
+}
+
+function showForm() {
+  document.getElementById('no-record-msg').style.display = 'none';
+  document.getElementById('record-form').style.display = 'block';
+}
+
+// ── LIST ────────────────────────────────────────────────────────
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const search = (document.getElementById('search-input').value || '').toLowerCase();
+
+  // Group all visits by tray ID
+  const byTray = {};
+  records.forEach(r => {
+    if (!byTray[r.id]) byTray[r.id] = [];
+    byTray[r.id].push(r);
+  });
+
+  // Sort each tray's visits newest-first
+  Object.values(byTray).forEach(list => list.sort((a,b) => (b.date||'').localeCompare(a.date||'')));
+
+  // Filter at the tray level, using the latest visit's status
+const anyVisitMode = document.getElementById('filter-any-visit')?.checked;
+
+  let trayIds = Object.keys(byTray).filter(tid => {
+    const visits = byTray[tid];
+    const latest = visits[0];
+    const matchesFilter = currentFilter === 'all'
+      ? true
+      : anyVisitMode
+        ? visits.some(v => v.status === currentFilter)
+        : latest.status === currentFilter;
+    const matchesSearch = !search || JSON.stringify(visits).toLowerCase().includes(search);
+    return matchesFilter && matchesSearch;
+  });
+
+  trayIds.sort((a,b) => (byTray[b][0].date||'').localeCompare(byTray[a][0].date||''));
+
+  document.getElementById('record-count').textContent = `${trayIds.length} trays · ${records.length} visits`;
+
+  const list = document.getElementById('record-list');
+  if (!trayIds.length) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">🔍</div>No matching records.</div>';
+    return;
+  }
+
+  list.innerHTML = trayIds.map(tid => {
+    const visits = byTray[tid];
+    const latest = visits[0];
+    const older = visits.slice(1);
+    const isOpen = !!openHistoryTrays[tid];
+    const statusLabel = latest.status==='wet'?'WET':latest.status==='damp'?'DAMP':latest.status==='dry'?'DRY':'?';
+
+    let html = `
+      <div class="tray-group">
+        <div class="record-item ${latest.visitId === currentId ? 'active' : ''}" onclick="loadRecord('${latest.visitId}')">
+          <div class="record-item-header">
+            <span class="record-id">${latest.id}</span>
+            <span class="status-badge status-${latest.status||'unknown'}">${statusLabel}</span>
+          </div>
+          <div class="record-loc">${[latest.shaft, latest.floor, latest.room].filter(Boolean).join(' › ') || 'No location set'}</div>
+          <div class="record-meta">
+            <span>${latest.date||'—'}</span>
+            ${latest.outletId?`<span style="color:var(--muted)">${latest.outletId}</span>`:''}
+          </div>
+        </div>`;
+
+    if (older.length) {
+      html += `
+        <div class="history-toggle ${isOpen?'open':''}" onclick="toggleHistory('${tid.replace(/'/g,"\\'")}', event)">
+          <span class="chev">▶</span> ${older.length} Older Entries${older.length>1?'s':''}
+        </div>
+        <div class="history-items ${isOpen?'open':''}">
+          ${older.map(v => `
+            <div class="history-item ${v.visitId===currentId?'active':''}" onclick="loadRecord('${v.visitId}')">
+              <span class="history-item-date">${v.date||'—'}</span> ·
+              <span class="status-badge status-${v.status||'unknown'}" style="font-size:9px">${v.status==='wet'?'WET':v.status==='damp'?'DAMP':v.status==='dry'?'DRY':'?'}</span>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    html += `</div>`;
+    return html;
+  }).join('');
+}
+
+function toggleHistory(trayId, ev) {
+  ev.stopPropagation();
+  openHistoryTrays[trayId] = !openHistoryTrays[trayId];
+  renderList();
+}
+
+// ── TABLE ───────────────────────────────────────────────────────
+function renderTable() {
+  const filter = document.getElementById('table-filter')?.value || '';
+  const rows = filter ? records.filter(r => r.status === filter) : records;
+  const sb = s => `<span class="status-badge status-${s||'unknown'}">${s||'?'}</span>`;
+  const yn = v => {
+    if (!v || typeof v !== 'string') return '—';
+    if (v.startsWith('Yes')) return `<span style="color:var(--accent2)">✓</span>`;
+    if (v.startsWith('No')) return `<span style="color:var(--danger)">✗</span>`;
+    if (v === 'N/A' || v === 'Unknown') return `<span style="color:var(--muted)">N/A</span>`;
+    return `<span style="color:var(--warn)">${v}</span>`;
+  };
+
+  document.getElementById('table-body').innerHTML = rows.map(r => `
+    <tr onclick="loadRecord('${r.id}')" style="cursor:pointer">
+      <td><span class="record-id">${r.id}</span></td>
+      <td style="color:var(--accent2)">${r.outletId||'—'}</td>
+      <td>${r.date||'—'}</td>
+      <td>${r.shaft||'—'}</td>
+      <td>${r.floor||'—'}</td>
+      <td>${r.room||'—'}</td>
+      <td style="font-size:11px">${r.element||'—'}</td>
+      <td>${sb(r.status)}</td>
+      <td>${yn(r.onSoffit)}</td>
+      <td>${yn(r.soffitVisible)}</td>
+      <td>${yn(r.inCeiling)}</td>
+      <td>${yn(r.accessible)}</td>
+      <td>${yn(r.physicalReach)}</td>
+      <td>${yn(r.directVision)}</td>
+      <td>${yn(r.poleVision)}</td>
+      <td>${yn(r.photo)}</td>
+      <td>${yn(r.video)}</td>
+      <td style="color:var(--warn);font-weight:600">${r.priority||'—'}</td>
+      <td style="font-size:11px;max-width:140px">${r.action||'—'}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="19" style="text-align:center;color:var(--muted);padding:24px">No records</td></tr>';
+}
+
+// ── TABS ────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('form-view').classList.toggle('hidden', tab !== 'form');
+  document.getElementById('table-view').classList.toggle('visible', tab === 'table');
+  if (tab === 'table') renderTable();
+}
+
+// ── CSV EXPORT ──────────────────────────────────────────────────
+function exportCSV() {
+  const headers = ['Tray ID','Outlet ID','Date','Inspector','Shaft','Floor','Room',
+    'Structural Element','Status','On Soffit','Soffit Visible','In Ceiling','Accessible',
+    'Physical Reach','Direct Vision','Pole Vision','Equipment','Photo','Video',
+    'Media Ref','Priority','Action','Notes'];
+  const rows = records.map(r => [
+    r.id, r.outletId, r.date, r.inspector, r.shaft, r.floor, r.room,
+    r.element, r.status, r.onSoffit, r.soffitVisible, r.inCeiling, r.accessible,
+    r.physicalReach, r.directVision, r.poleVision, r.equipment, r.photo, r.video,
+    r.mediaRef, r.priority, r.action, r.notes
+  ].map(v => `"${(v||'').replace(/"/g,'""')}"`));
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'Drip-Tray-Inspection-Report' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+markExported();
+}
+
+// ── TOAST ───────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  Object.assign(t.style, {
+    position:'fixed', bottom:'20px', right:'20px',
+    background:'var(--accent2)', color:'#0f1117',
+    padding:'10px 18px', borderRadius:'6px', fontWeight:'600',
+    fontSize:'13px', zIndex:'9999', transition:'opacity 0.3s'
+  });
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; setTimeout(()=>t.remove(),300); }, 2500);
+}
+
+// ── INIT ────────────────────────────────────────────────────────
+if (loadProjectData()) {
+  initLocationDropdowns();
+  renderList();
+} else {
+  showSetup();
+}
+checkExportReminder();
+setInterval(checkExportReminder, 15 * 60 * 1000);
+</script>
+<div id="print-report" style="display:none"></div>
+
+<div id="setup-screen" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg);z-index:1000;overflow-y:auto;padding:24px">
+  <div style="max-width:700px;margin:0 auto">
+    <h2 style="margin-bottom:8px">⚙ Project Data Setup</h2>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:14px">Paste the project data block (the text starting with "const LOCATIONS") into the box below, then tap Save &amp; Start. This is stored only on this device.</p>
+    <textarea id="setup-data" style="width:100%;min-height:300px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:11px;padding:10px"></textarea>
+    <div id="setup-error" style="color:var(--danger);font-size:12px;margin-top:8px;min-height:16px"></div>
+    <button class="btn btn-primary" style="margin-top:10px" onclick="saveProjectData()">💾 Save &amp; Start</button>
+  </div>
+</div>
+
+</body>
+</html>
