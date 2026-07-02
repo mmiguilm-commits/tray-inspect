@@ -153,6 +153,29 @@
 .history-item.active { border-left-color: var(--accent); background: var(--tag-bg); }
 .history-item-date { color: var(--muted); }
 
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .sidebar.mobile-visible { display: flex; position: fixed; top: 57px; left: 0; width: 100%; height: calc(100% - 57px); z-index: 200; }
+  .main { grid-template-columns: 1fr; }
+  .form-panel { width: 100%; padding-bottom: 80px; }
+  .form-inner { padding: 12px; }
+  .pill { padding: 10px 16px; font-size: 14px; }
+  .field select, .field input, .field textarea { font-size: 16px; padding: 10px 12px; }
+  .btn { padding: 12px 20px; font-size: 15px; }
+  header { padding: 10px 14px; }
+  header h1 { font-size: 13px; }
+  .header-actions .btn-ghost { display: none; }
+  .section-card-body { grid-template-columns: 1fr; }
+  .field-full { grid-column: 1; }
+  .tab-bar { display: none; }
+  .mobile-nav { display: flex; }
+}
+
+.mobile-nav { display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: var(--surface); border-top: 1px solid var(--border); z-index: 150; }
+.mobile-nav-btn { flex: 1; padding: 10px 8px 14px; text-align: center; font-size: 11px; color: var(--muted); cursor: pointer; border: none; background: transparent; font-family: var(--font); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.mobile-nav-btn.active { color: var(--accent); }
+.mobile-nav-btn .nav-icon { font-size: 20px; }
+
 </style>
 </head>
 <body>
@@ -726,6 +749,29 @@ function clearOutlet() {
   outletField.classList.remove('autofilled');
 }
 
+function mobileNav(view) {
+  document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + view).classList.add('active');
+  const sidebar = document.querySelector('.sidebar');
+
+  if (view === 'form') {
+    sidebar.classList.remove('mobile-visible');
+    showForm();
+    document.getElementById('form-view').classList.remove('hidden');
+    document.getElementById('table-view').classList.remove('visible');
+  } else if (view === 'list') {
+    sidebar.classList.add('mobile-visible');
+    renderList();
+  } else if (view === 'table') {
+    sidebar.classList.remove('mobile-visible');
+    showForm();
+    document.getElementById('form-view').classList.add('hidden');
+    document.getElementById('table-view').classList.add('visible');
+    renderTable();
+  }
+}
+
+
 function showSetup() {
   document.getElementById('setup-data').value = localStorage.getItem('wi-project-data') || '';
   document.getElementById('setup-error').textContent = '';
@@ -969,6 +1015,11 @@ function loadRecord(visitId) {
   const trayVisits = records.filter(r => r.id === rec.id).sort((a,b) => (b.date||'').localeCompare(a.date||''));
   const isLatest = trayVisits.length && trayVisits[0].visitId === rec.visitId;
   window.currentTrayVisitInfo = { count: trayVisits.length, isLatest, date: rec.date, trayId: rec.id };
+
+  const sb = document.querySelector('.sidebar');
+  if (sb) sb.classList.remove('mobile-visible');
+  const navForm = document.getElementById('nav-form');
+  if (navForm) { document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active')); navForm.classList.add('active'); }
 }
 
 function deleteRecord() {
@@ -1201,6 +1252,12 @@ setInterval(checkExportReminder, 15 * 60 * 1000);
     <div id="setup-error" style="color:var(--danger);font-size:12px;margin-top:8px;min-height:16px"></div>
     <button class="btn btn-primary" style="margin-top:10px" onclick="saveProjectData()">💾 Save &amp; Start</button>
   </div>
+</div>
+
+<div class="mobile-nav" id="mobile-nav">
+  <button class="mobile-nav-btn active" id="nav-form" onclick="mobileNav('form')"><span class="nav-icon">📝</span>Form</button>
+  <button class="mobile-nav-btn" id="nav-list" onclick="mobileNav('list')"><span class="nav-icon">📋</span>Records</button>
+  <button class="mobile-nav-btn" id="nav-table" onclick="mobileNav('table')"><span class="nav-icon">📊</span>All Records</button>
 </div>
 
 </body>
