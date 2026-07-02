@@ -291,8 +291,10 @@
             <div class="section-card-body">
               <div class="field">
                 <label>Tray / Leak ID *</label>
-                <input type="text" id="f-id" list="tray-id-list" autocomplete="off" placeholder="Type or select a Tray ID…" oninput="onTrayIdChange()" onchange="onTrayIdChange()">
-                <datalist id="tray-id-list"></datalist>
+                <div style="position:relative">
+                <input type="text" id="f-id" autocomplete="off" placeholder="Type or select a Tray ID…" oninput="onTrayIdInput()" onfocus="onTrayIdInput()" onblur="hideTraySuggestions()">
+                <div id="tray-suggest" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--surface2);border:1px solid var(--accent);border-radius:0 0 6px 6px;z-index:500"></div>
+</div>
                 <span class="hint-text">Type to search, or select shaft &amp; room first to filter this list</span>
               </div>
               <div class="field">
@@ -604,19 +606,7 @@ function initLocationDropdowns() {
 
 // Fills the Tray ID datalist with every tray (optionally limited to a shaft/floor/room)
 function populateTrayIdOptions(filterShaft, filterFloor, filterRoom) {
-  const datalist = document.getElementById('tray-id-list');
-  datalist.innerHTML = '';
-  Object.entries(TRAY_DATA).forEach(([tid, data]) => {
-    const matchShaft = !filterShaft || data.shaft === filterShaft;
-    const matchFloor = !filterFloor || data.floor === filterFloor;
-    const matchRoom = !filterRoom || data.room === filterRoom;
-    if (matchShaft && matchFloor && matchRoom) {
-      datalist.innerHTML += `<option value="${tid}">`;
-    }
-  });
-  // Note: the text input keeps whatever was typed — it is not reset here,
-  // since datalist inputs (unlike <select>) don't need their value cleared
-  // just because the list of suggestions changed.
+  trayFilterScope = { shaft: filterShaft, floor: filterFloor, room: filterRoom };
 }
 
 function populateAllTrayIds() {
@@ -748,6 +738,48 @@ function clearOutlet() {
   const outletField = document.getElementById('f-outlet-id');
   outletField.value = '';
   outletField.classList.remove('autofilled');
+}
+
+let trayFilterScope = { shaft: null, floor: null, room: null };
+
+function getFilteredTrayIds(typedText) {
+  const t = (typedText || '').toLowerCase();
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return Object.entries(TRAY_DATA).filter(([tid, d]) => {
+    const mS = !trayFilterScope.shaft || d.shaft === trayFilterScope.shaft;
+    const mF = !trayFilterScope.floor || d.floor === trayFilterScope.floor;
+    const mR = !trayFilterScope.room || d.room === trayFilterScope.room;
+    const mT = !t || tid.toLowerCase().includes(t) || norm(tid).includes(norm(t));
+    return mS && mF && mR && mT;
+  });
+}
+
+function onTrayIdInput() {
+  const box = document.getElementById('tray-suggest');
+  const typed = document.getElementById('f-id').value;
+  document.getElementById('form-id-display').textContent = typed || '—';
+
+  if (TRAY_DATA[typed]) { onTrayIdChange(); box.style.display = 'none'; return; }
+
+  const matches = getFilteredTrayIds(typed).slice(0, 40);
+  if (!matches.length) { box.style.display = 'none'; return; }
+
+  box.innerHTML = matches.map(([tid, d]) => `
+    <div onmousedown="selectTraySuggestion('${tid.replace(/'/g, "\\'")}')" style="padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border)">
+      <div style="font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700">${tid}</div>
+      <div style="font-size:10px;color:var(--muted)">${[d.shaft, d.floor, d.room].filter(Boolean).join(' › ')}</div>
+    </div>`).join('');
+  box.style.display = 'block';
+}
+
+function selectTraySuggestion(tid) {
+  document.getElementById('f-id').value = tid;
+  document.getElementById('tray-suggest').style.display = 'none';
+  onTrayIdChange();
+}
+
+function hideTraySuggestions() {
+  setTimeout(() => { document.getElementById('tray-suggest').style.display = 'none'; }, 200);
 }
 
 function mobileNav(view) {
